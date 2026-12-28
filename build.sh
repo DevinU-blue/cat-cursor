@@ -44,7 +44,15 @@ PLIST
 cp -R Sounds Languages "$APP/Contents/Resources/"; rm -f "$APP"/Contents/Resources/Languages/*.{py,md}(N)
 codesign --force --deep --sign - -r='designated => identifier "local.catcursor"' "$APP"
 ditto -c -k --keepParent "$APP" build/Cat-Cursor.zip
-[[ "${1:-}" == "--no-install" ]] && { echo "Built: build/Cat-Cursor.zip"; exit 0; }
+rm -rf build/dmg && mkdir -p build/dmg
+cp -R "$APP" build/dmg/
+ln -s /Applications build/dmg/Applications
+for attempt in 1 2 3; do
+  hdiutil create -volname "Cat Cursor" -srcfolder build/dmg -fs HFS+ -ov -format UDZO build/Cat-Cursor.dmg && break
+  sleep 2
+done
+rm -rf build/dmg
+[[ "${1:-}" == "--no-install" ]] && { echo "Built: build/Cat-Cursor.dmg and build/Cat-Cursor.zip"; exit 0; }
 mkdir -p ~/Applications
 pkill -x CatCursor 2>/dev/null || true
 rm -rf ~/Applications/"Cat Cursor.app"
