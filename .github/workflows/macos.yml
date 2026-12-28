@@ -1,0 +1,32 @@
+name: macOS DMG
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master, macos-dmg]
+    paths: ['Sources/**', 'Sounds/**', 'Languages/**', 'build.sh', '.github/workflows/macos.yml']
+permissions:
+  contents: read
+jobs:
+  build-dmg:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Universal App and DMG
+        shell: zsh {0}
+        run: |
+          tr -d '\r' < build.sh > build-lf.sh
+          zsh ./build-lf.sh --no-install
+          rm -f build-lf.sh
+          ls -lh build/Cat-Cursor.dmg build/Cat-Cursor.zip
+      - name: Verify App and DMG
+        shell: zsh {0}
+        run: |
+          export CATCURSOR_DIR=$(mktemp -d)
+          "build/Cat Cursor.app/Contents/MacOS/CatCursor" --logictest
+          hdiutil verify build/Cat-Cursor.dmg
+      - name: Upload Cat-Cursor.dmg
+        uses: actions/upload-artifact@v4
+        with:
+          name: Cat-Cursor-DMG
+          path: build/Cat-Cursor.dmg
