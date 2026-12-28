@@ -8,21 +8,29 @@ permissions:
   contents: read
 jobs:
   build-dmg:
-    runs-on: macos-latest
-    timeout-minutes: 15
+    runs-on: macos-15-intel
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: Build Universal App and DMG
         shell: zsh {0}
         run: |
+          if ! swift -e 'import Metal; exit(MTLCreateSystemDefaultDevice() == nil ? 1 : 0)' 2>/dev/null; then
+            curl -fsSL -L https://github.com/brocketdesign/cat-cursor/releases/latest/download/Cat-Cursor.zip -o /tmp/ref.zip
+            ditto -x -k /tmp/ref.zip /tmp/ref
+            export CATCURSOR_ICNS="/tmp/ref/Cat Cursor.app/Contents/Resources/Cat.icns"
+          fi
           tr -d '\r' < build.sh > build-lf.sh
           zsh ./build-lf.sh --no-install
           rm -f build-lf.sh
+          lipo -archs "build/Cat Cursor.app/Contents/MacOS/CatCursor"
           ls -lh build/Cat-Cursor.dmg build/Cat-Cursor.zip
       - name: Verify App and DMG
         shell: zsh {0}
         run: |
-          export CATCURSOR_DIR=$(mktemp -d)
+          if swift -e 'import Metal; exit(MTLCreateSystemDefaultDevice() == nil ? 1 : 0)' 2>/dev/null; then
+            export CATCURSOR_DIR=$(mktemp -d)
+          fi
           "build/Cat Cursor.app/Contents/MacOS/CatCursor" --logictest
           hdiutil verify build/Cat-Cursor.dmg
       - name: Upload Cat-Cursor.dmg

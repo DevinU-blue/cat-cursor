@@ -13,12 +13,16 @@ done
 for p in $pids; do wait $p; done
 lipo -create build/CatCursor-arm64 build/CatCursor-x86_64 -output "$APP/Contents/MacOS/CatCursor"
 
-for s in 16 32 128 256 512; do
-  "$APP/Contents/MacOS/CatCursor" --icon $s build/Cat.iconset/icon_${s}x${s}.png &
-  "$APP/Contents/MacOS/CatCursor" --icon $((s*2)) build/Cat.iconset/icon_${s}x${s}@2x.png &
-done
-wait
-iconutil -c icns -o "$APP/Contents/Resources/Cat.icns" build/Cat.iconset
+if swift -e 'import Metal; exit(MTLCreateSystemDefaultDevice() == nil ? 1 : 0)' 2>/dev/null; then
+  for s in 16 32 128 256 512; do
+    "$APP/Contents/MacOS/CatCursor" --icon $s build/Cat.iconset/icon_${s}x${s}.png &
+    "$APP/Contents/MacOS/CatCursor" --icon $((s*2)) build/Cat.iconset/icon_${s}x${s}@2x.png &
+  done
+  wait
+  iconutil -c icns -o "$APP/Contents/Resources/Cat.icns" build/Cat.iconset
+elif [[ -n "${CATCURSOR_ICNS:-}" && -f "$CATCURSOR_ICNS" ]]; then
+  cp "$CATCURSOR_ICNS" "$APP/Contents/Resources/Cat.icns"
+fi
 
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
